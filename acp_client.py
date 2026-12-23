@@ -277,8 +277,24 @@ class OpenCodeFreeClient:
                 if message.get("id") != rid:
                     continue
                 if "error" in message:
-                    code = (message.get("error") or {}).get("code", "unknown")
-                    raise RuntimeError(f"OpenCode ACP {method} failed (code {code}); vendor error text was not logged")
+                    err = message.get("error") or {}
+                    code = err.get("code", "unknown")
+                    # Extract only safe structured metadata for fallback error classification;
+                    # never echo raw vendor error text or stderr.
+                    detail = str(err.get("message") or "")
+                    data = err.get("data") or {}
+                    status = data.get("status")
+                    error_name = str(data.get("errorName") or "")
+                    retry_after_ms = data.get("retryAfterMs")
+                    extra = ""
+                    if isinstance(status, int) and not isinstance(status, bool):
+                        extra += f" status={status}"
+                    if isinstance(retry_after_ms, int) and not isinstance(retry_after_ms, bool):
+                        extra += f" retryAfterMs={retry_after_ms}"
+                    lowered = f"{detail} {error_name}".lower()
+                    if "free-limit" in lowered or "free usage limit" in lowered:
+                        extra += " free-limit"
+                    raise RuntimeError(f"OpenCode ACP {method} failed (code {code}){extra}; vendor error text was not logged")
                 return message.get("result") or {}
             raise TimeoutError(f"OpenCode ACP timed out during {method}")
 
