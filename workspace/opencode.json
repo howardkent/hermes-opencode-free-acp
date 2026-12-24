@@ -4,13 +4,38 @@
   "default_agent": "build",
   "snapshots": false,
   "policies": [
-    { "action": "provider.use", "resource": "*", "effect": "deny" },
-    { "action": "provider.use", "resource": "opencode", "effect": "allow" },
-    { "action": "tool.use", "resource": "*", "effect": "deny" }
+    {
+      "action": "provider.use",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "provider.use",
+      "resource": "opencode",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "*",
+      "effect": "deny"
+    }
   ],
   "agents": {
-    "title": { "model": "opencode/glm-5.3-flash-free" },
-    "summary": { "model": "opencode/glm-5.3-flash-free" },
-    "compaction": { "model": "opencode/glm-5.3-flash-free" }
-  }
+    "title": {
+      "model": "opencode/glm-5.3-flash-free"
+    },
+    "summary": {
+      "model": "opencode/glm-5.3-flash-free"
+    },
+    "compaction": {
+      "model": "opencode/glm-5.3-flash-free"
+    }
+  },
+  "permissions": [
+    {
+      "action": "*",
+      "resource": "*",
+      "effect": "deny"
+    }
+  ]
 }

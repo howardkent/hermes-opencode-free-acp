@@ -155,6 +155,7 @@ class ProtocolTests(unittest.TestCase):
     def test_workspace_native_tools_are_denied(self):
         config = json.loads((ROOT / "workspace/opencode.json").read_text())
         self.assertIn({"action": "tool.use", "resource": "*", "effect": "deny"}, config["policies"])
+        self.assertIn({"action": "*", "resource": "*", "effect": "deny"}, config["permissions"])
         self.assertEqual(config["default_agent"], "build")
         self.assertNotIn("build", config.get("agents", {}))
 

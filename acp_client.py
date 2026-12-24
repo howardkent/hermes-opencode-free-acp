@@ -9,6 +9,7 @@ import math
 import os
 import queue
 import subprocess
+import tempfile
 import threading
 import time
 from types import SimpleNamespace
@@ -211,9 +212,20 @@ class OpenCodeFreeClient:
         timeout_seconds = effective_timeout(timeout_seconds)
         if self._cancelled.is_set():
             raise RuntimeError("OpenCode ACP request was cancelled")
+        isolation_dir = tempfile.TemporaryDirectory(prefix="hermes-opencode-acp-")
+        xdg_config = os.path.join(isolation_dir.name, "config")
+        xdg_state = os.path.join(isolation_dir.name, "state")
+        os.makedirs(xdg_config, exist_ok=True)
+        os.makedirs(xdg_state, exist_ok=True)
+        env = child_environment()
+        env["XDG_CONFIG_HOME"] = xdg_config
+        env["XDG_STATE_HOME"] = xdg_state
+        if "XDG_DATA_HOME" not in env and env.get("HOME"):
+            env["XDG_DATA_HOME"] = os.path.join(env["HOME"], ".local", "share")
         try:
-            owner = ProcessTree(self.command, self.args, cwd=self.workspace, env=child_environment())
+            owner = ProcessTree(self.command, self.args, cwd=self.workspace, env=env)
         except OSError as exc:
+            isolation_dir.cleanup()
             raise RuntimeError(f"Could not launch/contain OpenCode ACP executable {self.command!r}; "
                                "check its installation or set HERMES_OPENCODE_ACP_COMMAND to its absolute path") from exc
         proc = owner.proc
@@ -318,6 +330,7 @@ class OpenCodeFreeClient:
                 reader.join(timeout=1)
             for stream in (proc.stdin, proc.stdout, proc.stderr):
                 stream.close()
+            isolation_dir.cleanup()
             with self._lock:
                 self._processes.discard(owner)
                 if not self._processes:
